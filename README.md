@@ -9,6 +9,10 @@ Overlay Studio is inspired by Rainmeter, offering a more flexible approach to cr
 1. Download `OverlayStudio.exe` from the [Releases](../../releases) page.
 2. Double-click it. No installer is needed.
 
+The exe is not code-signed yet, so Windows SmartScreen may show "Windows
+protected your PC". Click **More info** and then **Run anyway**. You can verify
+the download with the SHA-256 listed in the release notes.
+
 On first launch Overlay Studio sets itself up in `%APPDATA%\OverlayStudio`:
 
 ```
