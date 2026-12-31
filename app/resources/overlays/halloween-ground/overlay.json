@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "id": "halloween-ground",
+  "name": "Halloween Ground",
+  "version": "1.0.0",
+  "category": "taskbar",
+  "description": "Halloween-themed ground layer with ghost, pumpkins, tombstones",
+  "author": "Overlab Studio (seeded from TaskBar project)",
+  "entry": "index.html",
+  "window": {
+    "width": 800,
+    "height": 110,
+    "clickThrough": true
+  },
+  "props": {
+    "transparency": {
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "label": "Transparency"
+    },
+    "scale": {
+      "type": "number",
+      "min": 0.5,
+      "max": 3,
+      "default": 1,
+      "label": "Scale"
+    }
+  }
+}

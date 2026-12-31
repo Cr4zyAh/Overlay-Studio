@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Halloween Ground Overlay</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: transparent;
+            pointer-events: none;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        }
+        #fogCanvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 2;
+        }
+        .bar {
+            position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+            pointer-events: none; z-index: 6;
+        }
+        .pixel { image-rendering: pixelated; shape-rendering: crispEdges; display: inline-block; }
+        .entity { position: absolute; pointer-events: none !important; cursor: pointer; z-index: 15; bottom: 0; transition: transform 0.12s ease; }
+        .scenery { position: absolute; pointer-events: auto; cursor: pointer; z-index: 5; bottom: 0; transition: transform 0.12s ease; filter: brightness(1); }
+        .scenery:hover { transform: translateY(-2px); filter: brightness(1.15); }
+
+        :root {
+            --c-dark-brown: #261c14;
+            --c-orange: #e65100;
+            --c-gray: #757575;
+        }
+
+        .ground {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 10px;
+            background: var(--c-dark-brown); border-top: 3px solid #3d2817; z-index: 4;
+            pointer-events: none;
+        }
+        .ghost-drift {
+            animation: ghost-drift 4s infinite ease-in-out alternate;
+            will-change: transform;
+        }
+        @keyframes ghost-drift {
+            0%   { transform: translateY(0) translateX(0) scale(1); }
+            33%  { transform: translateY(-12px) translateX(25px) scale(1.05); }
+            66%  { transform: translateY(-4px) translateX(-15px) scale(0.95); }
+            100% { transform: translateY(-16px) translateX(40px) scale(1.02); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fogCanvas"></canvas>
+    <div class="ground"></div>
+
+    <div class="bar">
+        <div id="ghost" class="entity ghost-drift">
+            <svg class="pixel" width="34px" height="34px" viewBox="0 0 16 16">
+                <path d="M4,2 L12,2 L14,6 L14,14 L12,12 L10,14 L8,12 L6,14 L4,12 L2,14 L2,6 Z" fill="#e0f7fa"/>
+                <rect x="5" y="5" width="2" height="2" fill="#1a237e"/>
+                <rect x="9" y="5" width="2" height="2" fill="#1a237e"/>
+                <rect x="7" y="8" width="2" height="1" fill="#1a237e"/>
+            </svg>
+        </div>
+
+        <div class="scenery" style="left: 200px;">
+            <svg class="pixel" width="26px" height="24px" viewBox="0 0 13 12">
+                <rect x="6" y="0" width="1" height="2" fill="#388e3c"/>
+                <rect x="2" y="3" width="9" height="8" fill="#e65100"/>
+                <rect x="3" y="5" width="2" height="2" fill="#212121"/>
+                <rect x="8" y="5" width="2" height="2" fill="#212121"/>
+                <rect x="5" y="8" width="3" height="2" fill="#212121"/>
+            </svg>
+        </div>
+        <div class="scenery" style="left: 400px;">
+            <svg class="pixel" width="22px" height="28px" viewBox="0 0 11 14">
+                <path d="M2,14 V5 A4,4 0 0,1 9,5 V14 Z" fill="#757575"/>
+                <rect x="4" y="7" width="3" height="1" fill="#212121"/>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Fog canvas animation
+            const canvas = document.getElementById('fogCanvas');
+            const ctx = canvas.getContext('2d');
+            function fit() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+            fit(); window.addEventListener('resize', fit);
+            const fogParticles = [];
+            for (let i = 0; i < 25; i++) {
+                fogParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 25 + 10,
+                    speed: 0.15 + Math.random() * 0.25
+                });
+            }
+            function frame() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(180,   200,   220, 0.75)';
+                for (let p of fogParticles) {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    p.x += p.speed;
+                    if (p.x - p.radius > canvas.width) p.x = -p.radius;
+                }
+                requestAnimationFrame(frame);
+            }
+            frame();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Minecraft Ground Overlay</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: transparent;
+            pointer-events: none;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        }
+        .bar {
+            position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+            pointer-events: none; z-index: 6;
+            display: flex; align-items: flex-end; justify-content: space-between;
+            padding: 0 14px;
+        }
+        .pixel { image-rendering: pixelated; shape-rendering: crispEdges; display: inline-block; }
+        .entity { position: absolute; pointer-events: none !important; cursor: pointer; z-index: 15; bottom: 12px; transition: transform 0.12s ease; }
+        .scenery { position: absolute; pointer-events: auto; cursor: pointer; z-index: 5; bottom: 12px; transition: transform 0.12s ease; filter: brightness(1); }
+        .scenery:hover { transform: translateY(-2px); filter: brightness(1.15); }
+
+        :root {
+            --c-grass: #5c8e32;
+            --c-grass-dark: #4d7a27;
+            --c-dirt: #866043;
+            --c-leaves: #3c5d1e;
+            --c-wood: #a07148;
+            --c-log: #5c4028;
+            --c-stone: #737373;
+            --c-skin: #cbb291;
+            --c-black: #212121;
+            --c-white: #ffffff;
+        }
+
+        .ground {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 16px;
+            background: repeating-linear-gradient(90deg, var(--c-grass) 0px, var(--c-grass) 16px, var(--c-grass-dark) 16px, var(--c-grass-dark) 32px);
+            border-top: 3px solid var(--c-dirt); z-index: 4;
+            pointer-events: none;
+        }
+        .dirt-layer {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 12px;
+            background: var(--c-dirt); z-index: 3;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="dirt-layer"></div>
+    <div class="ground"></div>
+
+    <div class="bar">
+        <!-- Steve -->
+        <div id="steve" class="entity">
+            <svg class="pixel" width="26px" height="38px" viewBox="0 0 12 18">
+                <rect x="3" y="1" width="6" height="2" fill="#2d1b00"/>
+                <rect x="3" y="3" width="6" height="4" fill="var(--c-skin)"/>
+                <rect x="4" y="4" width="1" height="1" fill="#2b43a9"/>
+                <rect x="7" y="4" width="1" height="1" fill="#2b43a9"/>
+                <rect x="5" y="6" width="2" height="1" fill="#916c4c"/>
+                <rect x="4" y="7" width="4" height="5" fill="#00a8a8"/>
+                <rect x="2" y="7" width="2" height="5" fill="#00a8a8"/>
+                <rect x="8" y="7" width="2" height="5" fill="#00a8a8"/>
+                <rect x="4" y="12" width="2" height="4" fill="#2c3b8e"/>
+                <rect x="7" y="12" width="2" height="4" fill="#2c3b8e"/>
+            </svg>
+        </div>
+
+        <!-- Scenery -->
+        <div class="scenery" style="left: 200px;">
+            <svg class="pixel" width="36" height="52" viewBox="0 0 18 26">
+                <rect x="7" y="16" width="4" height="10" fill="var(--c-log)"/>
+                <rect x="3" y="6" width="12" height="11" fill="var(--c-leaves)"/>
+                <rect x="2" y="8" width="14" height="7" fill="var(--c-grass)"/>
+                <rect x="5" y="2" width="8" height="6" fill="var(--c-grass-dark)"/>
+            </svg>
+        </div>
+        <div class="scenery" style="left: 400px;">
+            <svg class="pixel" width="24" height="24" viewBox="0 0 12 12">
+                <rect x="0" y="0" width="12" height="12" fill="var(--c-wood)"/>
+                <rect x="1" y="1" width="10" height="2" fill="var(--c-log)"/>
+                <rect x="2" y="4" width="8" height="6" fill="var(--c-dirt)"/>
+            </svg>
+        </div>
+        <div class="scenery" style="left: 600px;">
+            <svg class="pixel" width="24" height="24" viewBox="0 0 12 12">
+                <rect x="0" y="0" width="12" height="12" fill="var(--c-stone)"/>
+                <rect x="2" y="2" width="8" height="8" fill="#404040"/>
+                <rect x="4" y="6" width="4" height="4" fill="#212121"/>
+                <rect x="5" y="7" width="2" height="2" fill="#e65100"/>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Steve walk animation
+            const steve = document.getElementById('steve');
+            let x = 90;
+            let dir = 1;
+            function tick() {
+                x += dir * 0.6;
+                if (x > window.innerWidth - 120) { dir = -1; steve.style.transform = 'scaleX(-1)'; }
+                else if (x < 40) { dir = 1; steve.style.transform = 'scaleX(1)'; }
+                steve.style.left = Math.round(x) + 'px';
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        });
+    </script>
+</body>
+</html>

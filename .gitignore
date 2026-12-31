@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Build output
+build/
+dist/
+*.spec
+
+# Per-user app data (created by the app, never committed)
+_smoke/
+_test_appdata/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

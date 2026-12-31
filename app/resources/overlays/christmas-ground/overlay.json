@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "id": "christmas-ground",
+  "name": "Christmas Ground",
+  "version": "1.0.0",
+  "category": "taskbar",
+  "description": "Christmas-themed ground layer with trees, gifts, snowman and Santa",
+  "author": "Overlab Studio (seeded from TaskBar project)",
+  "entry": "index.html",
+  "window": {
+    "width": 800,
+    "height": 65,
+    "clickThrough": true
+  },
+  "props": {
+    "transparency": {
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "label": "Transparency"
+    },
+    "scale": {
+      "type": "number",
+      "min": 0.5,
+      "max": 3,
+      "default": 1,
+      "label": "Scale"
+    }
+  }
+}

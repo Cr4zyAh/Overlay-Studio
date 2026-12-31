@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "id": "newyear-ground",
+  "name": "New Year Ground",
+  "version": "1.0.0",
+  "category": "taskbar",
+  "description": "New Year-themed ground layer with fireworks, balloons, countdown",
+  "author": "Overlab Studio (seeded from TaskBar project)",
+  "entry": "index.html",
+  "window": {
+    "width": 800,
+    "height": 140,
+    "clickThrough": true
+  },
+  "props": {
+    "transparency": {
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "label": "Transparency"
+    },
+    "scale": {
+      "type": "number",
+      "min": 0.5,
+      "max": 3,
+      "default": 1,
+      "label": "Scale"
+    }
+  }
+}
