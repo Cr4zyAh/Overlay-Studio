@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Winter Ice & Christmas Lights</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            opacity: 0.95;
+            pointer-events: none;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        }
+        #fxCanvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 2;
+        }
+        .container {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .ground {
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 100px;
+            pointer-events: none;
+            z-index: 4;
+            background: linear-gradient(to top, #0a1020 0%, #1a2a40 50%, #2a4a70 100%);
+        }
+        .ice-spike {
+            position: absolute;
+            pointer-events: none;
+            fill: #88f0ff;
+            opacity: 0.75;
+            filter: drop-shadow(0 0 4px #88f0ff);
+        }
+        .christmas-light {
+            position: absolute;
+            pointer-events: none;
+            stroke: #ff6600;
+            stroke-width: 2;
+            fill: #ffcc00;
+            opacity: 0.9;
+            filter: drop-shadow(0 0 6px #ffcc00);
+        }
+        .snow-flake {
+            position: absolute;
+            pointer-events: none;
+            fill: #ffffff;
+            opacity: 0.8;
+            filter: drop-shadow(0 0 2px white);
+        }
+        :root {
+            --c-ice: #88f0ff;
+            --c-light: #ff6600;
+            --c-gold: #ffcc00;
+            --c-snow: #ffffff;
+            --c-ice-dark: #4da6ff;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fxCanvas"></canvas>
+    <div class="ground" id="ground"></div>
+    <div class="container" id="scene"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initWinterScene();
+        });
+
+        const scene = document.getElementById('scene');
+
+        function createIceSpike(x, y, height, baseWidth = 20) {
+            const svg = `
+                <polygon class="ice-spike" points="${x},${y} ${x-baseWidth/2},${y+height} ${x+baseWidth/2},${y+height}">
+                    <animate attributeName="opacity" values="0.6;0.9;0.6" dur="${2+Math.random()*2}s" repeatCount="indefinite"/>
+                </polygon>
+            `;
+            scene.innerHTML += svg;
+        }
+
+        function createChristmasLight(x, y, type = 0) {
+            let svg;
+            if (type === 0) {
+                svg = `<circle class="christmas-light" cx="${x}" cy="${y}" r="6">
+                    <animate attributeName="r" values="5;8;5" dur="1s" repeatCount="indefinite"/>
+                    <animate attributeName="opacity" values="0.7;1;0.7" dur="1s" repeatCount="indefinite"/>
+                </circle>`;
+            } else {
+                svg = `<rect class="christmas-light" x="${x-4}" y="${y-4}" width="8" height="8" rx="2" ry="2">
+                    <animate attributeName="opacity" values="0.5;1;0.5" dur="${1+Math.random()*0.5}s" repeatCount="indefinite"/>
+                </rect>`;
+            }
+            scene.innerHTML += svg;
+        }
+
+        function createSnowFlake(x, y) {
+            const svg = `
+                <g class="snow-flake">
+                    <circle cx="0" cy="0" r="2"/>
+                    <line x1="-4" y1="0" x2="4" y2="0" stroke-width="1"/>
+                    <line x1="0" y1="-4" x2="0" y2="4" stroke-width="1"/>
+                    <line x1="-3" y1="-3" x2="3" y2="3" stroke-width="1"/>
+                    <line x1="3" y1="-3" x2="-3" y2="3" stroke-width="1"/>
+                    <animate transform="rotate(0 0 0)" attributeName="transform"
+                             values="0 0 0;360 0 0" dur="${3+Math.random()*2}s" repeatCount="indefinite"/>
+                </g>
+            `;
+            const group = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            group.setAttribute('width', '20');
+            group.setAttribute('height', '20');
+            group.innerHTML = svg;
+            group.style.left = (x - 10) + 'px';
+            group.style.top = (y - 10) + 'px';
+            document.getElementById('scene').appendChild(group);
+        }
+
+        function initWinterScene() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            // Create ice spikes above the ground
+            const spikeCount = 40;
+            const ground = document.getElementById('ground');
+            const groundHeight = 100;
+            for (let i = 0; i < spikeCount; i++) {
+                const x = (width / spikeCount) * i + Math.random() * 60 - 30;
+                const spikeHeight = 80 + Math.random() * 120;
+                createIceSpike(x, height - groundHeight, spikeHeight, 15 + Math.random() * 10);
+            }
+
+            // Create christmas lights across the screen
+            const lightCount = 80;
+            for (let i = 0; i < lightCount; i++) {
+                const x = (width / lightCount) * i + Math.random() * 120 - 60;
+                const y = height / 3 + Math.random() * (height / 2);
+                createChristmasLight(x, y, Math.random() > 0.5 ? 0 : 1);
+            }
+
+            // Create floating lights in the upper area
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * (height / 3);
+                const lightType = Math.floor(Math.random() * 3);
+                if (lightType === 0) {
+                    createChristmasLight(x, y, 0);
+                } else {
+                    createSnowFlake(x + 50, y);
+                }
+            }
+
+            // Animate lights
+            animateLights();
+
+            // Animate snowflakes
+            animateSnow();
+        }
+
+        function animateLights() {
+            const lights = document.querySelectorAll('.christmas-light');
+            lights.forEach(light => {
+                const rect = light.getBoundingClientRect();
+                const x = (rect.left + rect.right) / 2 - rect.width / 2;
+                const y = (rect.top + rect.bottom) / 2 - rect.height / 2;
+
+                const offsetX = Math.sin(Date.now() / 1000 + x * 0.01) * 2;
+                const offsetY = Math.cos(Date.now() / 1500 + y * 0.01) * 2;
+                light.setAttribute('transform', `translate(${offsetX} ${offsetY})`);
+            });
+
+            requestAnimationFrame(animateLights);
+        }
+
+        function animateSnow() {
+            const flakes = document.querySelectorAll('.snow-flake');
+            flakes.forEach(flake => {
+                const rect = flake.getBoundingClientRect();
+                const y = rect.top;
+                if (y > window.innerHeight) {
+                    flake.style.top = '-20px';
+                } else {
+                    flake.style.top = (y + 0.5) + 'px';
+                }
+            });
+
+            requestAnimationFrame(animateSnow);
+        }
+
+        window.addEventListener('resize', () => {
+            // Scene will resize automatically
+        });
+    </script>
+</body>
+</html>

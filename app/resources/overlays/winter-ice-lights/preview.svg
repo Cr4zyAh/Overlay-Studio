@@ -1,0 +1,18 @@
+<svg width="240" height="140" viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg">
+  <rect width="240" height="140" fill="#0a0b10"/>
+  <!-- Top-left ice spike -->
+  <polygon points="30,100 25,140 35,140" fill="#88f0ff" opacity="0.8"/>
+  <!-- Top-right ice spike -->
+  <polygon points="210,100 205,140 215,140" fill="#88f0ff" opacity="0.8"/>
+  <!-- Christmas lights -->
+  <circle cx="120" cy="60" r="6" fill="#ffcc00" opacity="0.9"/>
+  <circle cx="100" cy="70" r="5" fill="#ff6600" opacity="0.8"/>
+  <circle cx="140" cy="70" r="5" fill="#ff6600" opacity="0.8"/>
+  <circle cx="80" cy="80" r="4" fill="#ffcc00" opacity="0.7"/>
+  <circle cx="160" cy="80" r="4" fill="#ffcc00" opacity="0.7"/>
+  <!-- Snowflakes -->
+  <circle cx="60" cy="40" r="2" fill="white" opacity="0.7"/>
+  <circle cx="180" cy="35" r="2" fill="white" opacity="0.7"/>
+  <!-- Ice ground -->
+  <rect x="0" y="140" width="240" height="5" fill="#88f0ff" opacity="0.3"/>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "id": "winter-ice-lights",
+  "name": "Winter Ice & Christmas Lights",
+  "version": "1.0.0",
+  "category": "taskbar",
+  "description": "Winter-themed overlay with animated ice spikes and twinkling Christmas lights",
+  "author": "Claude",
+  "entry": "index.html",
+  "window": {
+    "width": 1920,
+    "height": 400,
+    "clickThrough": true,
+    "frame": "transparent"
+  },
+  "props": {}
+}

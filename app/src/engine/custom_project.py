@@ -210,9 +210,31 @@ def list_projects():
         return out
     for folder in sorted(os.listdir(CUSTOM_DIR)):
         fp = os.path.join(CUSTOM_DIR, folder)
-        if os.path.isdir(fp) and os.path.isfile(os.path.join(fp, "project.json")):
+        if not os.path.isdir(fp):
+            continue
+        # Accept both project.json (Studio compositions) and overlay.json (user overlays)
+        has_project = os.path.isfile(os.path.join(fp, "project.json"))
+        has_overlay = os.path.isfile(os.path.join(fp, "overlay.json"))
+        if has_project:
             try:
                 out.append(load_project(fp))
+            except Exception as e:
+                print(f"[custom] skip {folder}: {e}")
+        elif has_overlay:
+            # Load as overlay project without objects
+            try:
+                with open(os.path.join(fp, "overlay.json"), "r", encoding="utf-8") as f:
+                    mdata = json.load(f)
+                preview_path = os.path.join(fp, "preview.svg")
+                data = {
+                    "projectVersion": PROJECT_VERSION,
+                    "name": mdata.get("name", folder),
+                    "objects": [],
+                    "folder": fp,
+                    "preview_path": preview_path if os.path.exists(preview_path) else None,
+                    "overlay_id": mdata.get("id", f"custom-{folder}"),
+                }
+                out.append(data)
             except Exception as e:
                 print(f"[custom] skip {folder}: {e}")
     return out

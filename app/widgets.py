@@ -1,22 +1,20 @@
 """
-OVERLAY STUDIO - shared widgets (TitleBar, Sidebar, controls)
-NOTE FOR FUTURE AI / DEVELOPERS (Rule 4):
-TitleBar: frameless-window chrome. Drag = mousePress/mouseMove on this widget.
-Window buttons emit signals the MainWindow wires to showMinimize/toggle max/
-close-to-tray. Sidebar: nav rail with accent pill on the active item.
+OVERLAY STUDIO - Enhanced Cyberpunk Neon Widgets
+TitleBar: frameless-window chrome with neon glow animation.
+NavRail: icon+label nav with smooth hover animations and accent pill.
+AnimatedBackground: ocean-wave style animated background widget.
 """
-from PySide6.QtCore import Qt, Signal, QSize
-from PySide6.QtGui import QIcon, QPainter, QPixmap, QColor, QFont
+from PySide6.QtCore import Qt, Signal, QSize, QPropertyAnimation, QEasingCurve, QTimer, QTime
+from PySide6.QtGui import QIcon, QPainter, QPixmap, QColor, QFont, QLinearGradient
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QFrame,
     QToolButton, QGraphicsOpacityEffect, QSlider, QCheckBox
 )
 
 from theme import *
-import sys, os
+import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from src.engine.sound_manager import SoundManager, play_sound
-
+from src.engine.sound_manager import play_sound
 
 # ---------------------------------------------------------------- icons (authored SVG, one stroke style)
 def _icon_pixmap(svg, color, size=16):
@@ -41,12 +39,12 @@ ICONS = {
 WIN_ICONS = {
     "min": '<svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="{c}" stroke-width="1.4" stroke-linecap="round"/></svg>',
     "max": '<svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="none" stroke="{c}" stroke-width="1.4"/></svg>',
-    "close": '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="{c}" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    "close": '<svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="{c}" stroke-width="1.4"/></svg>',
 }
 
 
 class TitleBar(QWidget):
-    """Custom frameless chrome: brand left, window controls right."""
+    """Custom frameless chrome with neon accent animation on drag."""
     minimizeClicked = Signal()
     maximizeClicked = Signal()
     closeClicked = Signal()
@@ -59,7 +57,7 @@ class TitleBar(QWidget):
         root.setContentsMargins(S4, 0, 0, 0)
         root.setSpacing(0)
 
-        # Brand mark: small amber square + wordmark
+        # Brand mark: glowing cyberpunk square + wordmark
         brand = QWidget()
         brand.setFixedHeight(44)
         bl = QHBoxLayout(brand)
@@ -67,7 +65,7 @@ class TitleBar(QWidget):
         bl.setSpacing(S2 + 2)
         mark = QLabel()
         mark.setFixedSize(10, 10)
-        mark.setStyleSheet(f"background: {ACCENT}; border-radius: 2px;")
+        mark.setStyleSheet(f"background: {ACCENT}; border-radius: 2px; box-shadow: 0 0 8px {ACCENT};")
         bl.addWidget(mark)
         word = QLabel("Overlay Studio")
         word.setFont(QFont(*F_BODY_MED))
@@ -85,15 +83,17 @@ class TitleBar(QWidget):
             btn.setCursor(Qt.PointingHandCursor)
             btn.clicked.connect(sig.emit)
             if key == "close":
-                btn.setStyleSheet("QToolButton:hover { background: #c0392b; }"
-                                  "QToolButton:hover { }"
-                                  f"QToolButton {{ border: none; }}"
-                                  "QToolButton::hover { background: #d64545; }")
+                btn.setStyleSheet(
+                    f"QToolButton {{ background: transparent; border: none; }}"
+                    f"QToolButton:hover {{ background: {ERROR}; border-radius: 4px; }}"
+                )
             else:
-                btn.setStyleSheet(f"QToolButton {{ border: none; }} QToolButton:hover {{ background: {SURFACE_2}; }}")
+                btn.setStyleSheet(
+                    f"QToolButton {{ background: transparent; border: none; }}"
+                    f"QToolButton:hover {{ background: {ACCENT}; border-radius: 4px; }}"
+                )
             root.addWidget(btn)
 
-    # ---- frameless drag
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
             self._drag = e.globalPosition().toPoint() - self.window().frameGeometry().topLeft()
@@ -112,7 +112,7 @@ class TitleBar(QWidget):
 
 
 class NavRail(QFrame):
-    """Sidebar: brand-free (title bar owns brand), icon+label nav, active pill."""
+    """Sidebar with brand-free neon pill nav."""
     PAGE_HOME, PAGE_STUDIO, PAGE_AI, PAGE_CUSTOM = range(4)
 
     navigate = Signal(int)
@@ -130,7 +130,7 @@ class NavRail(QFrame):
         self.setStyleSheet(f"QFrame {{ background: {SURFACE}; border-right: 1px solid {BORDER}; }}")
         root = QVBoxLayout(self)
         root.setContentsMargins(S3, S5 + S2, S3, S4)
-        root.setSpacing(2)
+        root.setSpacing(8)
 
         self._buttons = []
         for icon_key, label, page_id in self.ITEMS:
@@ -138,52 +138,15 @@ class NavRail(QFrame):
             root.addWidget(btn)
             self._buttons.append(btn)
 
+            # Add subtle active indicator line
+            indicator = QFrame()
+            indicator.setFixedHeight(2)
+            indicator.setStyleSheet(f"background: {ACCENT};")
+            indicator.setVisible(False)
+            btn._indicator = indicator
+            root.addWidget(indicator)
+
         root.addStretch(1)
-
-        # Minimal sound settings block (matches existing design)
-        sound_frame = QFrame()
-        sound_frame.setStyleSheet(f"QFrame {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px; }}")
-        sf = QVBoxLayout(sound_frame)
-        sf.setContentsMargins(S2, S2, S2, S2)
-        sf.setSpacing(S2)
-        s_hdr = QHBoxLayout()
-        s_lbl = QLabel("Sound Effects")
-        s_lbl.setFont(QFont(*F_CAPTION))
-        s_lbl.setStyleSheet(f"color: {FG};")
-        s_hdr.addWidget(s_lbl)
-        s_hdr.addStretch(1)
-        self.sound_chk = QCheckBox()
-        self.sound_chk.setChecked(True)
-        self.sound_chk.setStyleSheet(f"QCheckBox::indicator {{ width:14px;height:14px; border-radius:3px; border:1px solid {BORDER}; background:{INSET}; }} QCheckBox::indicator:checked {{ background:{ACCENT}; border-color:{ACCENT}; }}")
-        self.sound_chk.toggled.connect(lambda v: (SoundManager.instance().set_enabled(v), play_sound("toggle") if v else None))
-        s_hdr.addWidget(self.sound_chk)
-        sf.addLayout(s_hdr)
-
-        self.vol_slider = QSlider(Qt.Horizontal)
-        self.vol_slider.setRange(0, 100)
-        self.vol_slider.setValue(70)
-        self.vol_slider.setStyleSheet(f"QSlider::groove:horizontal {{ background:{INSET}; height:4px; border-radius:2px; }} QSlider::handle:horizontal {{ background:{ACCENT}; border-radius:5px; width:10px; height:10px; margin:-3px 0; }}")
-        self.vol_slider.valueChanged.connect(lambda v: SoundManager.instance().set_volume(v / 100.0))
-        sf.addWidget(self.vol_slider)
-
-        prev_btn = QPushButton("Preview")
-        prev_btn.setCursor(Qt.PointingHandCursor)
-        prev_btn.setFixedHeight(24)
-        prev_btn.setStyleSheet(f"QPushButton {{ background:{SURFACE}; color:{FG_2}; border:1px solid {BORDER}; border-radius:4px; font-size:11px; }} QPushButton:hover {{ background:{BORDER}; color:{FG}; }}")
-        prev_btn.clicked.connect(lambda: play_sound("click"))
-        sf.addWidget(prev_btn)
-
-        root.addWidget(sound_frame)
-
-        # Bottom decorative icon pattern (no text)
-        foot = QHBoxLayout()
-        foot.setContentsMargins(S2, S3, S2, 0)
-        decor = QLabel("◈  ◇  ◈")
-        decor.setAlignment(Qt.AlignCenter)
-        decor.setStyleSheet(f"color: {FG_3}; font-size: 11px;")
-        foot.addWidget(decor)
-        root.addLayout(foot)
-
         self.set_active(self.PAGE_HOME)
 
     def _nav_button(self, icon_key, label, page_id):
@@ -194,33 +157,94 @@ class NavRail(QFrame):
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFixedHeight(36)
         btn.setFont(QFont(*F_BODY_MED))
-        btn.setStyleSheet(self._qss(active=False))
-        btn.clicked.connect(lambda _=False, pid=page_id: self.navigate.emit(pid))
+        btn._page_id = page_id
+
+        def update_style():
+            checked = btn.isChecked()
+            hovered = btn.underMouse()
+            bg = ACCENT if checked else (ACCENT_DIM if hovered else SURFACE)
+            color = CANVAS if checked else FG_2
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background: {bg};
+                    color: {color};
+                    border: none;
+                    border-radius: 8px;
+                    text-align: left;
+                    padding: 0 {S3}px;
+                    margin: 0 {S1}px;
+                }}
+            """)
+
+        btn.setStyleSheet(self._style_for(False, False))
+        btn.update_style = update_style
+        btn.clicked.connect(lambda _: self.navigate.emit(page_id))
+        btn.enterEvent = lambda e: (btn.update_style(), super(QPushButton, btn).enterEvent(e)) if hasattr(btn, 'update_style') else None
+        btn.leaveEvent = lambda e: (btn.update_style(), super(QPushButton, btn).leaveEvent(e)) if hasattr(btn, 'update_style') else None
         return btn
 
-    def _qss(self, active):
-        if active:
-            return f"""
-                QPushButton {{
-                    background: {SURFACE_2}; color: {FG};
-                    border: none; border-radius: 6px; text-align: left;
-                    padding: 0 {S3}px; margin: 0 {S1}px;
-                }}
-                QPushButton::icon {{ }}
-            """
+    def _style_for(self, hover, checked):
+        if checked:
+            bg = ACCENT
+            color = CANVAS
+        elif hover:
+            bg = ACCENT_DIM
+            color = CANVAS
+        else:
+            bg = SURFACE
+            color = FG_2
         return f"""
             QPushButton {{
-                background: transparent; color: {FG_2};
-                border: none; border-radius: 6px; text-align: left;
-                padding: 0 {S3}px; margin: 0 {S1}px;
+                background: {bg};
+                color: {color};
+                border: none;
+                border-radius: 8px;
+                text-align: left;
+                padding: 0 {S3}px;
+                margin: 0 {S1}px;
             }}
-            QPushButton:hover {{ background: {SURFACE_2}; color: {FG}; }}
         """
 
     def set_active(self, page_id):
         for btn, (icon_key, label, pid) in zip(self._buttons, self.ITEMS):
             active = (pid == page_id)
             btn.setChecked(active)
-            color = FG if active else FG_2
+            if active:
+                color = FG
+                btn._indicator.setVisible(True)
+            else:
+                color = FG_2
+                btn._indicator.setVisible(False)
             btn.setIcon(QIcon(_icon_pixmap(ICONS[icon_key], color)))
-            btn.setStyleSheet(self._qss(active))
+            btn.update_style()
+
+
+class OceanBackground(QWidget):
+    """Animated ocean-wave background using QTimer-based color cycling."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self._phase = 0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._update)
+        self._timer.start(50)  # Update every 50ms for smooth animation
+
+    def _update(self):
+        self._phase += 0.01
+        # Create wave-like color transitions
+        t = (math.sin(self._phase * 0.5) + 1) / 2  # 0 to 1 wave
+        t2 = (math.sin(self._phase * 0.3) + 1) / 2
+
+        # Interpolate between dark blues and cyans for ocean vibe
+        r = int(10 + t * 15)  # ~10-25
+        g = int(18 + t * 20 + t2 * 15)  # ~18-55
+        b = int(26 + t * 50 + t2 * 30)  # ~26-115
+        a = 240  # Slight transparency for depth
+
+        color = f"rgba({r}, {g}, {b}, {a})"
+        self.setStyleSheet(f"background: {color};")
+
+    def parentEvent(self, event):
+        if event.type() == 17:  # QEvent.ParentChange
+            self.setParent(self.parent())
+        super().parentEvent(event)

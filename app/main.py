@@ -37,7 +37,7 @@ from src.engine.engine import OverlayEngine
 from src.engine.sound_manager import SoundManager, play_sound
 from src.engine.asset_library import ASSETS, categories, by_category, get as get_asset
 from src.engine.custom_project import save_project, load_project, list_projects, delete_project, export_project, CUSTOM_DIR
-from widgets import TitleBar, NavRail, ICONS, _icon_pixmap
+from widgets import TitleBar, NavRail, OceanBackground, ICONS, _icon_pixmap
 from theme import *
 
 from src import paths
@@ -68,76 +68,72 @@ class StatusChip(QFrame):
 
 
 class OverlayCard(QFrame):
-    """Gallery card: preview image + name + category + status + controls + reset."""
+    """Gallery card with neon cyberpunk styling and glow animation."""
     def __init__(self, item, engine, parent=None):
         super().__init__(parent)
         self.item = item
         self.engine = engine
         self.setFixedSize(180, 240)
         self.setCursor(Qt.PointingHandCursor)
-        self.setStyleSheet(f"""
-            QFrame {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}
-            QFrame:hover {{ border-color: {ACCENT}; background: {SURFACE_2}; }}
-        """)
+
+        self._anim = QPropertyAnimation(self, b"windowOpacity")
+        self._anim.setDuration(200)
+        self._anim.setEasingCurve(QEasingCurve.OutCubic)
+
+        self._set_qss(active=False)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(S2, S2, S2, S2)
         root.setSpacing(S2)
 
-        preview = QLabel()
-        preview.setFixedSize(174, 110)
-        preview.setScaledContents(True)
-        preview.setAlignment(Qt.AlignCenter)
-        preview.setStyleSheet(f"QLabel {{ background: {INSET}; border-radius: 10px; qproperty-alignment: 'AlignCenter'; }}")
+        self.preview = QLabel()
+        self.preview.setFixedSize(174, 110)
+        self.preview.setScaledContents(True)
+        self.preview.setAlignment(Qt.AlignCenter)
+        self.preview.setStyleSheet(f"QLabel {{ background: {INSET}; border-radius: 10px; border: 1px solid {BORDER}; }}")
         pm = QPixmap(item.get("preview_path", ""))
         if not pm.isNull():
-            preview.setPixmap(pm)
+            self.preview.setPixmap(pm)
         else:
-            preview.setText("?")
-            preview.setStyleSheet(f"QLabel {{ color: {FG_3}; font-size: 14px; background: {INSET}; }} alignment: center;")
-
-        prev_layout = QHBoxLayout()
-        prev_layout.setContentsMargins(0, 0, 0, 0)
-        prev_layout.addStretch(1)
-        prev_layout.addWidget(preview)
-        prev_layout.addStretch(1)
-        root.addLayout(prev_layout)
+            self.preview.setText("OVERLAY")
+            self.preview.setStyleSheet(f"QLabel {{ color: {FG_3}; font-size: 12px; background: {INSET}; border: 1px solid {BORDER}; border-radius: 10px; }}")
+        root.addWidget(self.preview)
 
         name_text = item["name"].replace(" Ground", "")
-        name = QLabel(name_text)
-        name.setFont(QFont(*F_H2))
-        name.setStyleSheet(f"color: {FG}; background: transparent; border: none;")
-        name.setWordWrap(True)
-        root.addWidget(name)
+        name_label = QLabel(name_text)
+        name_label.setFont(QFont(*F_BODY_MED))
+        name_label.setStyleSheet(f"color: {FG}; background: transparent; border: none;")
+        name_label.setWordWrap(True)
+        root.addWidget(name_label)
 
         chip = QLabel("TaskBar")
         chip.setFont(QFont(*F_MICRO))
         chip.setFixedSize(64, 16)
         chip.setAlignment(Qt.AlignCenter)
         theme_col = THEME_COLORS.get(item["id"], ACCENT_DIM)
-        chip.setStyleSheet(f"QLabel {{ background: {theme_col}1a; color: {theme_col}; border: 1px solid {theme_col}33; border-radius: 8px; }}")
+        chip.setStyleSheet(f"QLabel {{ background: qlineargradient(spread:pad, x1:0,y1:0,x2:1,y2:1, stop:0 {theme_col}55, stop:1 {theme_col}88); color: {theme_col}; border: 1px solid {theme_col}33; border-radius: 8px; }}")
         root.addWidget(chip)
 
         root.addStretch(1)
 
         ctrl = QHBoxLayout()
-        ctrl.setContentsMargins(S1, 0, S1, S2)
-        ctrl.setSpacing(S2)
+        ctrl.setContentsMargins(0, 0, 0, 0)
+        ctrl.setSpacing(S3)
 
         self.toggle = QPushButton("ON" if item["enabled"] else "OFF")
         self.toggle.setCheckable(True)
         self.toggle.setChecked(item["enabled"])
-        self.toggle.setFixedHeight(28)
+        self.toggle.setFixedHeight(26)
         self.toggle.setCursor(Qt.PointingHandCursor)
         self._update_toggle_style()
         self.toggle.clicked.connect(self._on_toggle)
         ctrl.addWidget(self.toggle, stretch=1)
 
         reset_btn = QPushButton("↺")
-        reset_btn.setFont(QFont("Segoe UI", 14))
-        reset_btn.setFixedSize(28, 28)
+        reset_btn.setFont(QFont("Segoe UI", 12))
+        reset_btn.setFixedSize(26, 26)
         reset_btn.setCursor(Qt.PointingHandCursor)
-        reset_btn.setStyleSheet(f"QPushButton {{ background: {SURFACE_2}; color: {FG_2}; border: 1px solid {BORDER}; border-radius: 6px; }} QPushButton:hover {{ background: {BORDER}; color: {FG}; }}")
+        reset_btn.setStyleSheet(f"QPushButton {{ background: {SURFACE_2}; color: {FG_2}; border: 1px solid {BORDER}; border-radius: 4px; }} QPushButton:hover {{ background: {BORDER_HI}; color: {FG}; }}")
         reset_btn.clicked.connect(self._on_reset)
         ctrl.addWidget(reset_btn)
 
@@ -145,30 +141,47 @@ class OverlayCard(QFrame):
 
         self.accent_bar = QFrame(self)
         self.accent_bar.setFixedHeight(2)
-        self.accent_bar.setStyleSheet(f"background: {ACCENT}; border: none; border-radius: 1px;")
-        self.accent_bar.setGeometry(12, 0, 156, 2)
-        self._bar_opacity = QGraphicsOpacityEffect(self.accent_bar)
-        self._bar_opacity.setOpacity(0.0)
-        self.accent_bar.setGraphicsEffect(self._bar_opacity)
-        self.accent_bar.raise_()
-
-        self._anim = QPropertyAnimation(self._bar_opacity, b"opacity")
-        self._anim.setDuration(160)
-        self._anim.setEasingCurve(QEasingCurve.OutCubic)
+        self.accent_bar.setStyleSheet(f"background: {ACCENT}; border: none;")
+        self.accent_bar.setGeometry(10, 220, 160, 2)
 
     def enterEvent(self, event):
         self._anim.stop()
-        self._anim.setStartValue(self._bar_opacity.opacity())
+        self._anim.setStartValue(self.windowOpacity())
         self._anim.setEndValue(1.0)
         self._anim.start()
+        self._set_qss(active=True)
         super().enterEvent(event)
 
     def leaveEvent(self, event):
         self._anim.stop()
-        self._anim.setStartValue(self._bar_opacity.opacity())
-        self._anim.setEndValue(0.0)
+        self._anim.setStartValue(self.windowOpacity())
+        self._anim.setEndValue(1.0)
         self._anim.start()
+        self._set_qss(active=False)
         super().leaveEvent(event)
+
+    def _set_qss(self, active):
+        if active:
+            self.setStyleSheet(f"""
+                QFrame {{
+                    background: {SURFACE_2};
+                    border: 1px solid {ACCENT};
+                    border-radius: 12px;
+                    box-shadow: 0 0 8px {ACCENT}44;
+                }}
+            """)
+        else:
+            self.setStyleSheet(f"""
+                QFrame {{
+                    background: {SURFACE};
+                    border: 1px solid {BORDER};
+                    border-radius: 12px;
+                }}
+                QFrame:hover {{
+                    border-color: {ACCENT};
+                    background: {SURFACE_2};
+                }}
+            """)
 
     def _update_toggle_style(self):
         on = self.toggle.isChecked()
@@ -244,7 +257,9 @@ class HomePage(QWidget):
             if item.widget():
                 item.widget().deleteLater()
 
-        items = list(self.engine.get_available_overlays())
+        # Only show seeded/taskbar overlays on Home page
+        items = [item for item in self.engine.get_available_overlays()
+                 if item.get("category") == "taskbar"]
         cols = 4
         for i, item in enumerate(items):
             r = i // cols
@@ -318,7 +333,7 @@ class StudioPage(QWidget):
         cl.addLayout(sim_hdr)
 
         self.canvas = QFrame()
-        self.canvas.setStyleSheet(f"QFrame {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #1a3a6b, stop:1 #0d1b3a); border: 1px solid {BORDER}; border-radius: 8px; }}")
+        self.canvas.setStyleSheet(f"QFrame {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0d111f, stop:1 #16244f); border: 1px solid {BORDER_HI}; border-radius: 8px; }}")
         self.canvas.setMinimumSize(600, 400)
         canvas_lay = QVBoxLayout(self.canvas)
         canvas_lay.setContentsMargins(0,0,0,0)
@@ -455,7 +470,7 @@ class StudioPage(QWidget):
             lbl.setFixedSize(w, h)
             lbl.move(int(o["x"]), int(o["y"]))
             if self.selected is o:
-                lbl.setStyleSheet("border: 2px solid #e8b64c; background: transparent;")
+                lbl.setStyleSheet(f"border: 2px solid {ACCENT}; background: transparent;")
             else:
                 lbl.setStyleSheet("background: transparent; border: none;")
             lbl.setParent(self.canvas)
@@ -557,10 +572,14 @@ class AiStudioPage(QWidget):
         self.prompt_preview.setText(
             "You are an expert desktop overlay creator for Overlay Studio (formatVersion 1).\n"
             "Create a complete overlay folder containing:\n"
-            "1. overlay.json (manifest with id, name, category, version, entry, props, window)\n"
-            "2. index.html (self-contained entry point with transparent background and overlayHost integration)\n"
-            "3. assets/ (all referenced SVG/PNG assets)\n"
-            "Ensure zero network calls, offline compatibility, and correct props binding."
+            "1. overlay.json (manifest with id, name, category, version, entry, window, props)\n"
+            "2. index.html (self-contained entry point with transparent background, no external files)\n"
+            "3. preview.svg (600x338 thumbnail for the gallery card)\n"
+            "Ensure zero network calls, offline compatibility, correct props binding.\n"
+            "Set window.width=1920, window.height=300-400, window.clickThrough=true.\n"
+            "Set category=\"taskbar\" for Home page, or category=\"custom\" for Custom tab.\n"
+            "Do NOT create an assets/ folder - embed all SVG/CSS/JS in index.html.\n"
+            "Test by enabling the overlay - it should display immediately."
         )
         pf_lay.addWidget(self.prompt_preview)
         lay.addWidget(prompt_frame)
@@ -695,12 +714,32 @@ class CustomOverlayPage(QWidget):
             if item.widget():
                 item.widget().deleteLater()
 
+        # Get projects from list_projects()
         projects = list_projects()
+        # Also get overlays from engine registry that are not taskbar (user-created)
+        engine_items = [item for item in self.engine.get_available_overlays()
+                       if item.get("category") != "taskbar"]
+        # Merge and deduplicate by id
+        all_items = {}
+        for proj in projects:
+            all_items[proj.get("overlay_id", proj.get("name"))] = proj
+        for item in engine_items:
+            oid = item.get("id")
+            if oid not in all_items:
+                # Create a project-like dict from the overlay item
+                all_items[oid] = {
+                    "name": item.get("name", oid),
+                    "folder": item.get("path", ""),
+                    "preview_path": item.get("preview_path"),
+                    "description": item.get("description", ""),
+                    "overlay_id": oid,
+                }
+        items = list(all_items.values())
         cols = 3
-        for i, proj in enumerate(projects):
+        for i, project in enumerate(items):
             r = i // cols
             c = i % cols
-            card = CustomOverlayCard(proj, self.engine)
+            card = CustomOverlayCard(project, self.engine)
             self.grid_layout.addWidget(card, r, c)
 
 
@@ -726,7 +765,8 @@ class CustomOverlayCard(QFrame):
         preview.setAlignment(Qt.AlignCenter)
         preview.setStyleSheet(f"QLabel {{ background: {INSET}; border-radius: 10px; }}")
         import base64
-        pv = os.path.join(self.proj["folder"], "preview.svg")
+        # Preview can come from preview_path or folder/preview.svg
+        pv = self.proj.get("preview_path") or os.path.join(self.proj["folder"], "preview.svg")
         if os.path.exists(pv):
             pm = QPixmap(pv)
             if not pm.isNull():
@@ -777,9 +817,11 @@ class CustomOverlayCard(QFrame):
         root.addLayout(btn_lay)
 
     def _edit(self):
-        self.engine.studio_page.objects = []
-        for o in self.proj.get("objects", []):
-            self.engine.studio_page.objects.append(dict(o))
+        # For project-based overlays, load objects into studio
+        if "objects" in self.proj:
+            self.engine.studio_page.objects = []
+            for o in self.proj.get("objects", []):
+                self.engine.studio_page.objects.append(dict(o))
         self.engine.studio_page.selected = None
         self.engine.studio_page._render_objects()
         play_sound("select")
@@ -825,14 +867,15 @@ class MainWindow(QMainWindow):
 
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.resize(1024, 720)
 
         root = QWidget()
         self.setCentralWidget(root)
-        root.setStyleSheet(f"QWidget {{ background: {CANVAS}; }}")
         root_lay = QVBoxLayout(root)
         root_lay.setContentsMargins(0, 0, 0, 0)
         root_lay.setSpacing(0)
+
+        # Ocean background will be added later
+        self.ocean_bg = OceanBackground()
 
         self.title_bar = TitleBar()
         self.title_bar.minimizeClicked.connect(self.showMinimized)
@@ -841,7 +884,6 @@ class MainWindow(QMainWindow):
         root_lay.addWidget(self.title_bar)
 
         self.content = QWidget()
-        self.content.setStyleSheet(f"QWidget {{ background: {CANVAS}; }}")
         content_lay = QHBoxLayout(self.content)
         content_lay.setContentsMargins(0, 0, 0, 0)
         content_lay.setSpacing(0)
@@ -850,7 +892,6 @@ class MainWindow(QMainWindow):
         content_lay.addWidget(self.nav)
 
         self.stack = QStackedWidget()
-        self.stack.setStyleSheet(f"QWidget {{ background: {CANVAS}; }}")
         self.page_home = HomePage(engine)
         self.page_studio = StudioPage(engine)
         self.page_ai = AiStudioPage(engine)
@@ -869,6 +910,40 @@ class MainWindow(QMainWindow):
         # Store reference so StudioPage can access it
         engine.window = self
         engine.studio_page = self.page_studio
+
+        # Show first, then center to ensure proper geometry
+        self.resize(1024, 720)
+        self.show()
+        self._center_window()
+        self._enforce_screen_bounds()
+
+        # Bring ocean bg to back
+        root_lay.insertWidget(0, self.ocean_bg, stretch=1)
+        self.ocean_bg.lower()
+
+    def _center_window(self):
+        """Center window on primary screen."""
+        frame_geometry = self.frameGeometry()
+        center_point = self.screen().availableGeometry().center()
+        frame_geometry.moveCenter(center_point)
+        self.move(frame_geometry.topLeft())
+
+    def _enforce_screen_bounds(self):
+        """Ensure window fits within screen bounds."""
+        screen = self.screen()
+        available = screen.availableGeometry()
+        w, h = self.width(), self.height()
+
+        max_width = available.width()
+        max_height = available.height() - 60  # leave more room for taskbar/docked apps
+
+        new_w = min(w, max_width)
+        new_h = min(h, max_height)
+        new_w = max(800, new_w)
+        new_h = max(600, new_h)
+
+        if new_w != w or new_h != h:
+            self.resize(new_w, new_h)
 
     def _toggle_max(self):
         self.showMaximized() if not self.isMaximized() else self.showNormal()
