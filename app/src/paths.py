@@ -17,7 +17,7 @@ import shutil
 
 APP_NAME = "Overlay Studio"
 APP_ID = "OverlayStudio"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SEED_VERSION = 1  # bump when bundled seed overlays change
 
 

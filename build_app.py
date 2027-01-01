@@ -29,8 +29,8 @@ NAME = "OverlayStudio"
 VERSION_INFO = """# UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 0, 1, 0),
+    prodvers=(1, 0, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x4,
@@ -43,11 +43,11 @@ VSVersionInfo(
       StringTable('040904B0', [
         StringStruct('CompanyName', 'Overlay Studio'),
         StringStruct('FileDescription', 'Overlay Studio - desktop overlay creator'),
-        StringStruct('FileVersion', '1.0.0.0'),
+        StringStruct('FileVersion', '1.0.1.0'),
         StringStruct('InternalName', 'OverlayStudio'),
         StringStruct('OriginalFilename', 'OverlayStudio.exe'),
         StringStruct('ProductName', 'Overlay Studio'),
-        StringStruct('ProductVersion', '1.0.0.0'),
+        StringStruct('ProductVersion', '1.0.1.0'),
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
